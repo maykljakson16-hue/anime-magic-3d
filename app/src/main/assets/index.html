@@ -1,0 +1,1349 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>Anime Magic 3D</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; touch-action: none; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: #090d1a; font-family: 'Segoe UI', system-ui, sans-serif; color: #fff; }
+  #gameCanvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; z-index: 1; }
+
+  .screen { position: fixed; inset: 0; z-index: 30; display: flex; flex-direction: column; align-items: center; justify-content: center; background: radial-gradient(circle at center, #1b2448 0%, #090d1a 80%); padding: 16px; }
+  .hidden { display: none !important; }
+  .title { font-size: clamp(24px, 4.5vw, 42px); font-weight: 900; letter-spacing: 2px; text-transform: uppercase; background: linear-gradient(90deg, #48dbfb, #a55eea, #ff6b6b); -webkit-background-clip: text; color: transparent; text-shadow: 0 0 24px rgba(165,94,234,0.4); margin-bottom: 6px; }
+  .subtitle { font-size: 13px; color: #9fb3e6; margin-bottom: 18px; }
+  .menu-btns { display: flex; flex-direction: column; gap: 10px; width: min(290px, 75vw); }
+  .btn { border: none; border-radius: 12px; padding: 12px 18px; font-size: 16px; font-weight: 700; color: #fff; cursor: pointer; background: linear-gradient(135deg, #2b3a67, #1d2645); border: 1px solid rgba(255,255,255,0.16); transition: transform 0.1s; display: flex; align-items: center; justify-content: center; gap: 8px; }
+  .btn:active { transform: scale(0.96); }
+  .btn-primary { background: linear-gradient(135deg, #6c5ce7, #00cec9); border: none; box-shadow: 0 6px 20px rgba(0,206,201,0.3); }
+  .btn-danger { background: linear-gradient(135deg, #d63031, #e17055); border: none; }
+
+  .modal-bg { position: fixed; inset: 0; z-index: 40; background: rgba(6,10,20,0.82); backdrop-filter: blur(6px); display: flex; align-items: center; justify-content: center; padding: 14px; }
+  .modal { width: min(620px, 94vw); max-height: 88vh; overflow-y: auto; touch-action: pan-y; background: #131a31; border: 1px solid rgba(255,255,255,0.14); border-radius: 16px; padding: 16px 20px; box-shadow: 0 12px 40px rgba(0,0,0,0.6); }
+  .modal * { touch-action: pan-y; }
+  .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 8px; }
+  .modal-title { font-size: 18px; font-weight: 800; color: #70e8ff; }
+  .close-btn { background: rgba(255,255,255,0.12); border: none; color: #fff; width: 32px; height: 32px; border-radius: 8px; font-size: 16px; font-weight: 700; cursor: pointer; }
+
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .card { background: #1b2442; border: 2px solid rgba(255,255,255,0.1); border-radius: 12px; padding: 12px; text-align: center; cursor: pointer; transition: 0.15s; }
+  .card:active { transform: scale(0.97); }
+  .card.active { border-color: #00cec9; background: #1f3356; box-shadow: 0 0 14px rgba(0,206,201,0.35); }
+  .card-icon { font-size: 28px; margin-bottom: 6px; }
+  .card-name { font-size: 14px; font-weight: 700; margin-bottom: 4px; }
+  .card-desc { font-size: 11px; color: #9fb3e6; line-height: 1.3; }
+
+  .char-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(125px, 1fr)); gap: 8px; }
+  .char-badge { display: inline-block; font-size: 9px; padding: 2px 6px; border-radius: 6px; margin-bottom: 4px; background: rgba(108,92,231,0.35); color: #d6ccff; }
+  .char-badge.other { background: rgba(0,206,201,0.25); color: #9ff7f4; }
+  .hand-dot { width: 18px; height: 18px; border-radius: 50%; margin: 0 auto 6px; border: 2px solid #fff; }
+
+  .sec-title { font-size: 12px; text-transform: uppercase; letter-spacing: 1px; color: #00cec9; margin: 10px 0 6px; font-weight: 800; }
+  .row { display: flex; justify-content: space-between; align-items: center; padding: 8px 10px; background: rgba(255,255,255,0.04); border-radius: 10px; margin-bottom: 6px; font-size: 14px; }
+  .seg { display: flex; gap: 4px; }
+  .seg button { border: none; padding: 6px 10px; border-radius: 8px; background: #263156; color: #b8c6eb; font-size: 12px; font-weight: 700; cursor: pointer; }
+  .seg button.on { background: #00cec9; color: #081224; }
+
+  #gameHud { position: fixed; inset: 0; z-index: 10; pointer-events: none; }
+  #fpsBox { position: absolute; top: 10px; left: 12px; background: rgba(0,0,0,0.45); border: 1px solid rgba(255,255,255,0.16); padding: 4px 10px; border-radius: 8px; font-size: 13px; font-weight: 800; color: #2ecc71; letter-spacing: 0.5px; }
+  #hamburgerBtn { position: absolute; top: 10px; right: 12px; pointer-events: auto; width: 42px; height: 38px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.22); background: rgba(10,16,32,0.58); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; cursor: pointer; }
+  #hamburgerBtn span { width: 20px; height: 2.5px; background: #fff; border-radius: 2px; display: block; }
+
+  #crosshair { position: absolute; top: 50%; left: 50%; width: 14px; height: 14px; transform: translate(-50%, -50%); opacity: 0.7; }
+  #crosshair::before, #crosshair::after { content: ''; position: absolute; background: #fff; box-shadow: 0 0 4px #000; }
+  #crosshair::before { left: 6px; top: 0; width: 2px; height: 14px; }
+  #crosshair::after { top: 6px; left: 0; width: 14px; height: 2px; }
+
+  #spellToast { position: absolute; top: 14px; left: 50%; transform: translateX(-50%); background: rgba(10,16,36,0.78); border: 1px solid rgba(112,232,255,0.4); padding: 5px 14px; border-radius: 20px; font-size: 13px; font-weight: 800; color: #fff; opacity: 0; transition: opacity 0.2s; white-space: nowrap; }
+
+  #camWrap { position: absolute; top: 46px; left: 12px; width: 96px; height: 128px; pointer-events: auto; border-radius: 12px; overflow: hidden; border: 2px solid rgba(0,206,201,0.75); background: #050811; box-shadow: 0 6px 20px rgba(0,0,0,0.6); }
+  #camVideo { display: none; }
+  #camCanvas { width: 100%; height: 100%; display: block; }
+  #camLabel { position: absolute; bottom: 3px; left: 3px; right: 3px; text-align: center; font-size: 9px; font-weight: 800; background: rgba(0,0,0,0.62); color: #70e8ff; border-radius: 6px; padding: 2px 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  #joyWrap { position: absolute; bottom: 18px; left: 20px; width: 112px; height: 112px; pointer-events: auto; opacity: 0.35; }
+  #joyBase { width: 100%; height: 100%; border-radius: 50%; background: rgba(255,255,255,0.22); border: 2px solid rgba(255,255,255,0.65); position: relative; }
+  #joyKnob { width: 44px; height: 44px; border-radius: 50%; background: rgba(255,255,255,0.85); position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); }
+
+  #backupSpells { position: absolute; right: 12px; top: 60px; display: flex; flex-direction: column; gap: 6px; pointer-events: auto; }
+  .sbtn { border: 1px solid rgba(255,255,255,0.25); background: rgba(15,22,42,0.7); color: #fff; padding: 6px 10px; border-radius: 10px; font-size: 11px; font-weight: 700; display: flex; align-items: center; gap: 5px; cursor: pointer; }
+  .sbtn:active { transform: scale(0.93); background: rgba(108,92,231,0.8); }
+</style>
+</head>
+<body>
+
+<canvas id="gameCanvas"></canvas>
+
+<div id="mainMenu" class="screen">
+  <div class="title">Anime Magic 3D</div>
+  <div class="subtitle">Qo‘l harakati bilan sehrlar dunyosi</div>
+  <div class="menu-btns">
+    <button class="btn btn-primary" onclick="openWorldModal()">▶ Boshlash</button>
+    <button class="btn" onclick="openCharModal()">👤 Personaj (<span id="curCharLabel">Gojo Satoru</span>)</button>
+    <button class="btn" onclick="openSettingsModal()">⚙️ Sozlamalar</button>
+    <button class="btn btn-danger" onclick="exitGame()">🚪 Chiqish</button>
+  </div>
+</div>
+
+<div id="worldModal" class="modal-bg hidden">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">🌍 Dunyoni tanlang</div>
+      <button class="close-btn" onclick="closeModals()">✕</button>
+    </div>
+    <div class="grid-3">
+      <div class="card" onclick="startGame('qishloq')">
+        <div class="card-icon">🏡</div>
+        <div class="card-name">Qishloq</div>
+        <div class="card-desc">Shinam uylar, daraxtlar, aholi va minora</div>
+      </div>
+      <div class="card" onclick="startGame('shahar')">
+        <div class="card-icon">🏙️</div>
+        <div class="card-name">Shahar</div>
+        <div class="card-desc">Baland binolar, ko‘cha chiroqlari va aholi</div>
+      </div>
+      <div class="card" onclick="startGame('boshliq')">
+        <div class="card-icon">🌿</div>
+        <div class="card-name">Bo‘shliq</div>
+        <div class="card-desc">Yam-yashil yer va ko‘m-ko‘k osmon (Eng tez)</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="charModal" class="modal-bg hidden">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">👤 Personaj tanlash (12 ta)</div>
+      <button class="close-btn" onclick="closeModals()">✕</button>
+    </div>
+    <div id="charGrid" class="char-grid"></div>
+  </div>
+</div>
+
+<div id="settingsModal" class="modal-bg hidden">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">⚙️ Sozlamalar</div>
+      <button class="close-btn" onclick="closeModals()">✕</button>
+    </div>
+
+    <div class="sec-title">Grafika bo‘limi</div>
+    <div class="row">
+      <span>AI Kamera (Qo‘l aniqlash)</span>
+      <div class="seg" id="segAiCam">
+        <button onclick="setSetting('aiCam', true)">ON</button>
+        <button onclick="setSetting('aiCam', false)">OFF</button>
+      </div>
+    </div>
+    <div class="row">
+      <span>Grafika sifati</span>
+      <div class="seg" id="segQuality">
+        <button onclick="setSetting('quality', 'yengil')">Yengil</button>
+        <button onclick="setSetting('quality', 'orta')">O‘rta</button>
+        <button onclick="setSetting('quality', 'ogir')">Og‘ir</button>
+      </div>
+    </div>
+    <div class="row">
+      <span>Effektlar (Zarralar)</span>
+      <div class="seg" id="segEffects">
+        <button onclick="setSetting('effects', true)">ON</button>
+        <button onclick="setSetting('effects', false)">OFF</button>
+      </div>
+    </div>
+
+    <div class="sec-title">Boshqaruv va Ovoz</div>
+    <div class="row">
+      <span>Qo‘shimcha sehr tugmalari</span>
+      <div class="seg" id="segButtons">
+        <button onclick="setSetting('backupButtons', true)">ON</button>
+        <button onclick="setSetting('backupButtons', false)">OFF</button>
+      </div>
+    </div>
+    <div class="row">
+      <span>Ovoz effektlari</span>
+      <div class="seg" id="segSound">
+        <button onclick="setSetting('sound', true)">ON</button>
+        <button onclick="setSetting('sound', false)">OFF</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="pauseModal" class="modal-bg hidden">
+  <div class="modal" style="max-width: 340px; text-align:center;">
+    <div class="modal-header">
+      <div class="modal-title">⏸️ O‘yin menyusi</div>
+      <button class="close-btn" onclick="resumeGame()">✕</button>
+    </div>
+    <div class="menu-btns" style="width:100%;">
+      <button class="btn btn-primary" onclick="resumeGame()">▶ Davom etish</button>
+      <button class="btn" onclick="openSettingsFromPause()">⚙️ Sozlamalar</button>
+      <button class="btn" onclick="resetWorld()">🔄 Qayta boshlash (Asl holiga)</button>
+      <button class="btn btn-danger" onclick="backToMainMenu()">🏠 Bosh menyu</button>
+    </div>
+  </div>
+</div>
+
+<div id="gameHud" class="hidden">
+  <div id="fpsBox">60 FPS</div>
+  <button id="hamburgerBtn" onclick="openPauseModal()" aria-label="Menyu">
+    <span></span><span></span><span></span>
+  </button>
+  <div id="crosshair"></div>
+  <div id="spellToast"></div>
+
+  <div id="camWrap">
+    <video id="camVideo" autoplay playsinline muted></video>
+    <canvas id="camCanvas" width="144" height="192"></canvas>
+    <div id="camLabel">Kamera tayyor...</div>
+  </div>
+
+  <div id="joyWrap">
+    <div id="joyBase"><div id="joyKnob"></div></div>
+  </div>
+
+  <div id="backupSpells" class="hidden">
+    <button class="sbtn" onclick="triggerSpell('blue')">🔵 Gojo Ko‘k</button>
+    <button class="sbtn" onclick="triggerSpell('red')">🔴 Gojo Qizil</button>
+    <button class="sbtn" onclick="triggerSpell('purple')">🟣 Siyohrang</button>
+    <button class="sbtn" onclick="triggerSpell('slash')">⚔️ Sukuna</button>
+    <button class="sbtn" onclick="triggerSpell('rasengan')">🌀 Rasengan</button>
+    <button class="sbtn" onclick="triggerSpell('lightning')">⚡ Chaqmoq</button>
+    <button class="sbtn" onclick="triggerSpell('crush')">💥 Parchalash</button>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/hands.js" crossorigin="anonymous"></script>
+
+<script>
+const CHARACTERS = [
+  { id: 'gojo', name: 'Gojo Satoru', type: 'Anime', sleeve: 0x151824, skin: 0xf5d0b5, aura: 0x48dbfb, nail: 0xf5d0b5, tattoo: false },
+  { id: 'sukuna', name: 'Sukuna', type: 'Anime', sleeve: 0x2b1116, skin: 0xf0c2a8, aura: 0xff3f34, nail: 0x1a1a1a, tattoo: true },
+  { id: 'naruto', name: 'Naruto', type: 'Anime', sleeve: 0xff7f27, skin: 0xf3c69f, aura: 0x00d2ff, nail: 0xf3c69f, tattoo: false },
+  { id: 'goku', name: 'Son Goku', type: 'Anime', sleeve: 0xff6b00, skin: 0xf0c29c, aura: 0xffd32a, nail: 0xf0c29c, tattoo: false },
+  { id: 'jinwoo', name: 'Sung Jin-Woo', type: 'Anime', sleeve: 0x191825, skin: 0xeed0bc, aura: 0x9b59b6, nail: 0xeed0bc, tattoo: false },
+  { id: 'saitama', name: 'Saitama', type: 'Anime', sleeve: 0xf1c40f, skin: 0xd63031, aura: 0xffffff, nail: 0xd63031, tattoo: false },
+  { id: 'cyborg', name: 'Kiborg', type: 'Boshqa', sleeve: 0x485460, skin: 0x95afc0, aura: 0x0be881, nail: 0x1e272e, tattoo: false },
+  { id: 'knight', name: 'Ritsar', type: 'Boshqa', sleeve: 0x57606f, skin: 0xa4b0be, aura: 0x70a1ff, nail: 0xa4b0be, tattoo: false },
+  { id: 'astro', name: 'Kosmonavt', type: 'Boshqa', sleeve: 0xf5f6fa, skin: 0xdcdde1, aura: 0x00a8ff, nail: 0xdcdde1, tattoo: false },
+  { id: 'wizard', name: 'Sehrgar', type: 'Boshqa', sleeve: 0x192a56, skin: 0xf5d0b5, aura: 0xe056fd, nail: 0xf5d0b5, tattoo: false },
+  { id: 'cowboy', name: 'Ko‘cha Yigiti', type: 'Boshqa', sleeve: 0x2c3e50, skin: 0x8c5230, aura: 0xff9f43, nail: 0x8c5230, tattoo: false },
+  { id: 'golden', name: 'Oltin Haykal', type: 'Boshqa', sleeve: 0xd4af37, skin: 0xffd700, aura: 0xfff200, nail: 0xffd700, tattoo: false }
+];
+
+let settings = {
+  aiCam: true,
+  quality: 'orta',
+  effects: true,
+  backupButtons: true,
+  sound: true,
+  charId: 'gojo'
+};
+
+try {
+  const saved = JSON.parse(localStorage.getItem('am3d_settings'));
+  if (saved) settings = Object.assign(settings, saved);
+} catch (e) {}
+
+function saveSettings() {
+  try { localStorage.setItem('am3d_settings', JSON.stringify(settings)); } catch (e) {}
+}
+
+let audioCtx = null;
+function initAudio() {
+  if (!audioCtx && (window.AudioContext || window.webkitAudioContext)) {
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  }
+  if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+}
+
+function playSound(type) {
+  if (!settings.sound) return;
+  initAudio();
+  if (!audioCtx) return;
+  const now = audioCtx.currentTime;
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.connect(gain);
+  gain.connect(audioCtx.destination);
+
+  if (type === 'blue') {
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(140, now);
+    osc.frequency.exponentialRampToValueAtTime(340, now + 0.35);
+    gain.gain.setValueAtTime(0.18, now);
+    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.4);
+    osc.start(now); osc.stop(now + 0.4);
+  } else if (type === 'red') {
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(220, now);
+    osc.frequency.exponentialRampToValueAtTime(520, now + 0.25);
+    gain.gain.setValueAtTime(0.15, now);
+    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.3);
+    osc.start(now); osc.stop(now + 0.3);
+  } else if (type === 'purple') {
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(180, now);
+    osc.frequency.exponentialRampToValueAtTime(42, now + 0.7);
+    gain.gain.setValueAtTime(0.35, now);
+    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.75);
+    osc.start(now); osc.stop(now + 0.75);
+  } else if (type === 'slash') {
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(900, now);
+    osc.frequency.exponentialRampToValueAtTime(110, now + 0.18);
+    gain.gain.setValueAtTime(0.22, now);
+    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.2);
+    osc.start(now); osc.stop(now + 0.2);
+  } else if (type === 'rasengan') {
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(280, now);
+    osc.frequency.exponentialRampToValueAtTime(680, now + 0.45);
+    gain.gain.setValueAtTime(0.22, now);
+    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.5);
+    osc.start(now); osc.stop(now + 0.5);
+  } else if (type === 'lightning') {
+    osc.type = 'square';
+    osc.frequency.setValueAtTime(1200, now);
+    osc.frequency.exponentialRampToValueAtTime(65, now + 0.35);
+    gain.gain.setValueAtTime(0.25, now);
+    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.38);
+    osc.start(now); osc.stop(now + 0.38);
+  } else if (type === 'crush') {
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(110, now);
+    osc.frequency.exponentialRampToValueAtTime(30, now + 0.5);
+    gain.gain.setValueAtTime(0.36, now);
+    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.55);
+    osc.start(now); osc.stop(now + 0.55);
+  }
+}
+
+let inGame = false;
+let isPaused = false;
+let currentWorld = 'qishloq';
+let fromPauseSettings = false;
+
+function renderCharGrid() {
+  const grid = document.getElementById('charGrid');
+  grid.innerHTML = '';
+  CHARACTERS.forEach(c => {
+    const div = document.createElement('div');
+    div.className = 'card' + (settings.charId === c.id ? ' active' : '');
+    const hexAura = '#' + c.aura.toString(16).padStart(6, '0');
+    div.innerHTML = `
+      <div class="char-badge ${c.type === 'Boshqa' ? 'other' : ''}">${c.type}</div>
+      <div class="hand-dot" style="background:${hexAura}; box-shadow:0 0 10px ${hexAura}"></div>
+      <div class="card-name">${c.name}</div>
+    `;
+    div.onclick = () => {
+      settings.charId = c.id;
+      saveSettings();
+      updateCharLabel();
+      renderCharGrid();
+      if (inGame) buildPlayerHand();
+    };
+    grid.appendChild(div);
+  });
+}
+
+function updateCharLabel() {
+  const ch = CHARACTERS.find(c => c.id === settings.charId) || CHARACTERS[0];
+  document.getElementById('curCharLabel').textContent = ch.name;
+}
+
+function updateSettingsUI() {
+  const setSeg = (id, vals, cur) => {
+    const btns = document.getElementById(id).querySelectorAll('button');
+    btns.forEach((b, i) => b.classList.toggle('on', vals[i] === cur));
+  };
+  setSeg('segAiCam', [true, false], settings.aiCam);
+  setSeg('segQuality', ['yengil', 'orta', 'ogir'], settings.quality);
+  setSeg('segEffects', [true, false], settings.effects);
+  setSeg('segButtons', [true, false], settings.backupButtons);
+  setSeg('segSound', [true, false], settings.sound);
+
+  document.getElementById('backupSpells').classList.toggle('hidden', !settings.backupButtons && settings.aiCam);
+  document.getElementById('camWrap').classList.toggle('hidden', !settings.aiCam);
+}
+
+function setSetting(key, val) {
+  settings[key] = val;
+  saveSettings();
+  updateSettingsUI();
+  if (key === 'quality') applyQuality();
+  if (key === 'aiCam' && inGame) {
+    if (val) startCameraAI(); else stopCameraAI();
+  }
+}
+
+function closeModals() {
+  document.getElementById('worldModal').classList.add('hidden');
+  document.getElementById('charModal').classList.add('hidden');
+  document.getElementById('settingsModal').classList.add('hidden');
+  if (fromPauseSettings) {
+    fromPauseSettings = false;
+    document.getElementById('pauseModal').classList.remove('hidden');
+  }
+}
+function openWorldModal() { initAudio(); document.getElementById('worldModal').classList.remove('hidden'); }
+function openCharModal() { renderCharGrid(); document.getElementById('charModal').classList.remove('hidden'); }
+function openSettingsModal() { fromPauseSettings = false; updateSettingsUI(); document.getElementById('settingsModal').classList.remove('hidden'); }
+function openSettingsFromPause() {
+  fromPauseSettings = true;
+  document.getElementById('pauseModal').classList.add('hidden');
+  updateSettingsUI();
+  document.getElementById('settingsModal').classList.remove('hidden');
+}
+function openPauseModal() { isPaused = true; document.getElementById('pauseModal').classList.remove('hidden'); }
+function resumeGame() { isPaused = false; document.getElementById('pauseModal').classList.add('hidden'); }
+
+function exitGame() {
+  if (window.AndroidApp && window.AndroidApp.exitApp) {
+    window.AndroidApp.exitApp();
+  } else {
+    alert("O'yindan chiqish uchun ilovani yoping.");
+  }
+}
+
+window.onAndroidBack = function() {
+  if (!inGame) {
+    const anyOpen = !document.getElementById('worldModal').classList.contains('hidden') ||
+                    !document.getElementById('charModal').classList.contains('hidden') ||
+                    !document.getElementById('settingsModal').classList.contains('hidden');
+    if (anyOpen) closeModals(); else exitGame();
+  } else {
+    if (!document.getElementById('settingsModal').classList.contains('hidden')) closeModals();
+    else if (!document.getElementById('pauseModal').classList.contains('hidden')) resumeGame();
+    else openPauseModal();
+  }
+};
+
+const canvas = document.getElementById('gameCanvas');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(70, window.innerWidth / window.innerHeight, 0.1, 200);
+scene.add(camera);
+
+const hemiLight = new THREE.HemisphereLight(0xdff9fb, 0x4eb849, 0.95);
+scene.add(hemiLight);
+const dirLight = new THREE.DirectionalLight(0xfff5d6, 0.75);
+dirLight.position.set(35, 55, 25);
+scene.add(dirLight);
+
+const worldGroup = new THREE.Group();
+scene.add(worldGroup);
+
+let destructibles = [];
+let dynamicDebris = [];
+let npcs = [];
+let streetLamps = [];
+let activeSpells = [];
+let particles = [];
+let dayPhase = 0.15;
+
+const player = { x: 0, y: 1.7, z: 18, yaw: 0, pitch: 0 };
+
+function applyQuality() {
+  const dpr = window.devicePixelRatio || 1;
+  let pr = 1.0;
+  if (settings.quality === 'yengil') pr = 0.72;
+  else if (settings.quality === 'orta') pr = 1.0;
+  else pr = Math.min(dpr, 1.5);
+  renderer.setPixelRatio(pr);
+  renderer.setSize(window.innerWidth, window.innerHeight, false);
+}
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  applyQuality();
+});
+applyQuality();
+
+let handGroup = new THREE.Group();
+let handAuraMesh = null;
+let handRecoil = 0;
+let rasenganOrbMesh = null;
+camera.add(handGroup);
+
+function buildPlayerHand() {
+  while (handGroup.children.length) handGroup.remove(handGroup.children[0]);
+  const ch = CHARACTERS.find(c => c.id === settings.charId) || CHARACTERS[0];
+
+  const sleeveMat = new THREE.MeshLambertMaterial({ color: ch.sleeve });
+  const skinMat = new THREE.MeshLambertMaterial({ color: ch.skin });
+  const nailMat = new THREE.MeshLambertMaterial({ color: ch.nail });
+
+  const arm = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.14, 0.42), sleeveMat);
+  arm.position.set(0, -0.02, 0.18);
+  handGroup.add(arm);
+
+  if (ch.tattoo) {
+    const band = new THREE.Mesh(new THREE.BoxGeometry(0.146, 0.146, 0.05), new THREE.MeshBasicMaterial({ color: 0x111111 }));
+    band.position.set(0, -0.02, 0.06);
+    handGroup.add(band);
+  }
+
+  const palm = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.07, 0.16), skinMat);
+  palm.position.set(0, 0, -0.07);
+  handGroup.add(palm);
+
+  for (let i = -1.5; i <= 1.5; i++) {
+    const finger = new THREE.Mesh(new THREE.BoxGeometry(0.024, 0.026, 0.09), skinMat);
+    finger.position.set(i * 0.032, 0.015, -0.18);
+    handGroup.add(finger);
+    if (ch.tattoo) {
+      const tip = new THREE.Mesh(new THREE.BoxGeometry(0.025, 0.027, 0.025), nailMat);
+      tip.position.set(i * 0.032, 0.015, -0.23);
+      handGroup.add(tip);
+    }
+  }
+
+  handAuraMesh = new THREE.Mesh(
+    new THREE.SphereGeometry(0.08, 10, 10),
+    new THREE.MeshBasicMaterial({ color: ch.aura, transparent: true, opacity: 0.35 })
+  );
+  handAuraMesh.position.set(0, 0.06, -0.12);
+  handGroup.add(handAuraMesh);
+
+  rasenganOrbMesh = new THREE.Mesh(
+    new THREE.SphereGeometry(0.11, 12, 12),
+    new THREE.MeshBasicMaterial({ color: 0x00d2ff, transparent: true, opacity: 0, wireframe: true })
+  );
+  rasenganOrbMesh.position.set(0, 0.14, -0.15);
+  handGroup.add(rasenganOrbMesh);
+
+  handGroup.position.set(0.32, -0.28, -0.45);
+  handGroup.rotation.set(0.18, -0.18, 0);
+}
+
+const boxGeo = new THREE.BoxGeometry(1, 1, 1);
+
+function addBlock(x, y, z, sx, sy, sz, color, hp = 25) {
+  const mat = new THREE.MeshLambertMaterial({ color });
+  const mesh = new THREE.Mesh(boxGeo, mat);
+  mesh.position.set(x, y, z);
+  mesh.scale.set(sx, sy, sz);
+  worldGroup.add(mesh);
+  destructibles.push({
+    mesh, hp,
+    radius: Math.max(sx, sy, sz) * 0.55,
+    sy,
+    dynamic: false,
+    vx: 0, vy: 0, vz: 0, rx: 0, ry: 0
+  });
+}
+
+function addHouse(x, z, floors, wallColor, roofColor) {
+  const fh = 2.4;
+  for (let f = 0; f < floors; f++) {
+    const cy = f * fh + fh / 2;
+    addBlock(x - 1.4, cy, z, 1.4, fh, 3.6, wallColor, 20);
+    addBlock(x + 1.4, cy, z, 1.4, fh, 3.6, wallColor, 20);
+    addBlock(x, cy, z - 1.4, 2.2, fh, 0.9, wallColor, 20);
+    addBlock(x, cy, z + 1.4, 2.2, fh, 0.9, wallColor, 20);
+  }
+  addBlock(x, floors * fh + 0.7, z, 4.6, 1.4, 4.2, roofColor, 20);
+}
+
+function addTower(x, z, segments, col1, col2) {
+  const sh = 2.6;
+  for (let i = 0; i < segments; i++) {
+    const w = Math.max(2.2, 4.2 - i * 0.15);
+    addBlock(x, i * sh + sh / 2, z, w, sh, w, i % 2 === 0 ? col1 : col2, 30);
+  }
+}
+
+function addTree(x, z) {
+  addBlock(x, 1.3, z, 0.7, 2.6, 0.7, 0x6d4c41, 12);
+  addBlock(x, 3.3, z, 2.4, 2.0, 2.4, 0x2ecc71, 10);
+}
+
+function addLamp(x, z) {
+  const pole = new THREE.Mesh(boxGeo, new THREE.MeshLambertMaterial({ color: 0x34495e }));
+  pole.position.set(x, 2.0, z);
+  pole.scale.set(0.22, 4.0, 0.22);
+  worldGroup.add(pole);
+
+  const bulbMat = new THREE.MeshBasicMaterial({ color: 0xffeaa7 });
+  const bulb = new THREE.Mesh(boxGeo, bulbMat);
+  bulb.position.set(x, 4.1, z);
+  bulb.scale.set(0.55, 0.35, 0.55);
+  worldGroup.add(bulb);
+  streetLamps.push(bulbMat);
+}
+
+function addCar(x, z, color) {
+  addBlock(x, 0.55, z, 2.0, 0.75, 3.8, color, 18);
+  addBlock(x, 1.15, z - 0.1, 1.6, 0.55, 2.0, 0xdff9fb, 12);
+}
+
+function addNPC(x, z) {
+  const g = new THREE.Group();
+  const shirtColors = [0xe74c3c, 0x3498db, 0xf1c40f, 0x9b59b6, 0x1abc9c, 0xe67e22];
+  const shirt = shirtColors[Math.floor(Math.random() * shirtColors.length)];
+  const body = new THREE.Mesh(boxGeo, new THREE.MeshLambertMaterial({ color: shirt }));
+  body.position.y = 1.05; body.scale.set(0.55, 0.7, 0.32); g.add(body);
+
+  const head = new THREE.Mesh(boxGeo, new THREE.MeshLambertMaterial({ color: 0xf5d0b5 }));
+  head.position.y = 1.62; head.scale.set(0.4, 0.4, 0.4); g.add(head);
+
+  const legs = new THREE.Mesh(boxGeo, new THREE.MeshLambertMaterial({ color: 0x2c3e50 }));
+  legs.position.y = 0.38; legs.scale.set(0.48, 0.76, 0.28); g.add(legs);
+
+  const alertMark = new THREE.Mesh(boxGeo, new THREE.MeshBasicMaterial({ color: 0xff3f34 }));
+  alertMark.position.y = 2.15; alertMark.scale.set(0.16, 0.35, 0.16);
+  alertMark.visible = false;
+  g.add(alertMark);
+
+  g.position.set(x, 0, z);
+  worldGroup.add(g);
+  npcs.push({
+    mesh: g,
+    alertMark,
+    angle: Math.random() * Math.PI * 2,
+    speed: 1.6 + Math.random() * 0.8,
+    panicTimer: 0,
+    changeTimer: Math.random() * 4
+  });
+}
+
+function buildWorld(type) {
+  currentWorld = type;
+  while (worldGroup.children.length) worldGroup.remove(worldGroup.children[0]);
+  destructibles = [];
+  dynamicDebris = [];
+  npcs = [];
+  streetLamps = [];
+  activeSpells = [];
+  particles = [];
+
+  player.x = 0; player.y = 1.7; player.z = 20; player.yaw = 0; player.pitch = 0;
+
+  const groundMat = new THREE.MeshLambertMaterial({ color: type === 'shahar' ? 0x45a049 : 0x4eb849 });
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(240, 240), groundMat);
+  ground.rotation.x = -Math.PI / 2;
+  worldGroup.add(ground);
+
+  if (type === 'boshliq') {
+    dayPhase = 0.15;
+    return;
+  }
+
+  const roadColor = type === 'shahar' ? 0x3a3f4b : 0xa38b6d;
+  const roadMat = new THREE.MeshLambertMaterial({ color: roadColor });
+  const road1 = new THREE.Mesh(new THREE.PlaneGeometry(10, 180), roadMat);
+  road1.rotation.x = -Math.PI / 2; road1.position.y = 0.02; worldGroup.add(road1);
+  const road2 = new THREE.Mesh(new THREE.PlaneGeometry(180, 10), roadMat);
+  road2.rotation.x = -Math.PI / 2; road2.position.y = 0.02; worldGroup.add(road2);
+
+  addBlock(0, 1.2, 0, 3.2, 2.4, 3.2, 0xbdc3c7, 40);
+
+  if (type === 'qishloq') {
+    addTower(0, -18, 5, 0x8d6e63, 0xd7ccc8);
+    const coords = [[-14,-12],[14,-12],[-14,12],[14,12],[-26,-10],[26,-10],[-26,12],[26,12],[-12,-28],[12,-28]];
+    coords.forEach(([hx, hz], i) => addHouse(hx, hz, 1 + (i % 2), 0xeed9b7, i % 2 ? 0xc0392b : 0x8e44ad));
+    for (let i = 0; i < 20; i++) {
+      const tx = (Math.random() - 0.5) * 90;
+      const tz = (Math.random() - 0.5) * 90;
+      if (Math.abs(tx) > 7 && Math.abs(tz) > 7) addTree(tx, tz);
+    }
+    for (let i = 0; i < 8; i++) {
+      const rx = (Math.random() - 0.5) * 70;
+      const rz = (Math.random() - 0.5) * 70;
+      if (Math.abs(rx) > 6 && Math.abs(rz) > 6) addBlock(rx, 0.9, rz, 2.2, 1.8, 2.0, 0x7f8c8d, 22);
+    }
+    for (let i = 0; i < 14; i++) addNPC((Math.random() - 0.5) * 50, (Math.random() - 0.5) * 50);
+  } else if (type === 'shahar') {
+    addTower(0, -22, 9, 0x2c3e50, 0x74b9ff);
+    const bCoords = [[-15,-14],[15,-14],[-15,14],[15,14],[-30,-14],[30,-14],[-30,14],[30,14],[-15,-34],[15,-34]];
+    bCoords.forEach(([bx, bz], i) => addHouse(bx, bz, 3 + (i % 3), i % 2 ? 0x95a5a6 : 0x636e72, 0x2d3436));
+    for (let d = -35; d <= 35; d += 18) {
+      if (Math.abs(d) > 6) { addLamp(5.5, d); addLamp(-5.5, d); }
+    }
+    addCar(2.3, -8, 0xe74c3c);
+    addCar(-2.3, 10, 0x0984e3);
+    addCar(12, 2.3, 0xf1c40f);
+    for (let i = 0; i < 16; i++) addNPC((Math.random() - 0.5) * 55, (Math.random() - 0.5) * 55);
+  }
+}
+
+let toastTimer = 0;
+function showToast(txt) {
+  const el = document.getElementById('spellToast');
+  el.textContent = txt;
+  el.style.opacity = '1';
+  toastTimer = 1.6;
+}
+
+function alertFear(cx, cz, radius) {
+  for (const n of npcs) {
+    const dx = n.mesh.position.x - cx;
+    const dz = n.mesh.position.z - cz;
+    if (dx * dx + dz * dz < radius * radius) {
+      n.panicTimer = 5.5;
+      n.angle = Math.atan2(dx, dz) + (Math.random() - 0.5) * 0.6;
+      n.alertMark.visible = true;
+    }
+  }
+}
+
+function spawnParticles(x, y, z, color, count) {
+  if (!settings.effects) return;
+  const maxP = settings.quality === 'yengil' ? 50 : (settings.quality === 'orta' ? 110 : 180);
+  const actual = Math.min(count, maxP - particles.length);
+  for (let i = 0; i < actual; i++) {
+    const m = new THREE.Mesh(boxGeo, new THREE.MeshBasicMaterial({ color }));
+    m.position.set(x, y, z);
+    const s = 0.14 + Math.random() * 0.22;
+    m.scale.set(s, s, s);
+    worldGroup.add(m);
+    particles.push({
+      mesh: m,
+      vx: (Math.random() - 0.5) * 16,
+      vy: Math.random() * 12 + 2,
+      vz: (Math.random() - 0.5) * 16,
+      life: 0.5 + Math.random() * 0.45
+    });
+  }
+}
+
+function blastArea(cx, cy, cz, radius, force, destroyInstant = false) {
+  alertFear(cx, cz, radius * 2.2);
+  const maxDebris = settings.quality === 'yengil' ? 75 : (settings.quality === 'orta' ? 140 : 220);
+
+  for (const d of destructibles) {
+    if (d.hp < 0) continue;
+    const p = d.mesh.position;
+    const dx = p.x - cx, dy = p.y - cy, dz = p.z - cz;
+    const dist = Math.sqrt(dx * dx + dy * dy + dz * dz);
+    if (dist < radius + d.radius) {
+      if (destroyInstant && dist < radius * 0.75) {
+        d.mesh.visible = false;
+        d.hp = -999;
+        continue;
+      }
+      if (!d.dynamic && dynamicDebris.length < maxDebris) {
+        d.dynamic = true;
+        dynamicDebris.push(d);
+      }
+      if (d.dynamic) {
+        const inv = 1 / Math.max(0.5, dist);
+        d.vx += dx * inv * force + (Math.random() - 0.5) * 4;
+        d.vy += Math.max(3, dy * inv * force + force * 0.55);
+        d.vz += dz * inv * force + (Math.random() - 0.5) * 4;
+        d.rx = (Math.random() - 0.5) * 7;
+        d.ry = (Math.random() - 0.5) * 7;
+      }
+    }
+  }
+}
+
+function pullArea(cx, cy, cz, radius, strength) {
+  alertFear(cx, cz, radius * 1.5);
+  const maxDebris = settings.quality === 'yengil' ? 60 : 120;
+  for (const d of destructibles) {
+    if (d.hp < 0) continue;
+    const p = d.mesh.position;
+    const dx = cx - p.x, dy = cy - p.y, dz = cz - p.z;
+    const dist = Math.sqrt(dx * dx + dy * dy + dz * dz);
+    if (dist < radius && dist > 0.6) {
+      if (!d.dynamic && dynamicDebris.length < maxDebris) {
+        d.dynamic = true;
+        dynamicDebris.push(d);
+      }
+      if (d.dynamic) {
+        d.vx += (dx / dist) * strength;
+        d.vy += (dy / dist) * strength + 0.35;
+        d.vz += (dz / dist) * strength;
+      }
+    }
+  }
+}
+
+function getAimDir() {
+  const dir = new THREE.Vector3(0, 0, -1);
+  dir.applyEuler(new THREE.Euler(player.pitch, player.yaw, 0, 'YXZ'));
+  return dir;
+}
+
+let activeBlueOrb = null;
+let activeRedOrb = null;
+let rasenganActive = false;
+let rasenganCharge = 0;
+let rasenganCooldown = 0;
+
+function triggerSpell(type, extraAngle = 0) {
+  if (!inGame || isPaused) return;
+  const dir = getAimDir();
+  handRecoil = 1.0;
+
+  if (type === 'blue') {
+    playSound('blue');
+    showToast('🔵 Gojo: Ko‘k (Tortish)');
+    if (!activeBlueOrb) {
+      const m = new THREE.Mesh(
+        new THREE.SphereGeometry(0.95, 14, 14),
+        new THREE.MeshBasicMaterial({ color: 0x00a8ff, transparent: true, opacity: 0.85 })
+      );
+      worldGroup.add(m);
+      activeBlueOrb = { mesh: m, life: 1.6 };
+    } else {
+      activeBlueOrb.life = 1.6;
+    }
+    const target = new THREE.Vector3(player.x, player.y, player.z).addScaledVector(dir, 11);
+    target.y = Math.max(2.2, target.y);
+    activeBlueOrb.mesh.position.copy(target);
+    pullArea(target.x, target.y, target.z, 16, 1.4);
+  }
+  else if (type === 'red') {
+    playSound('red');
+    showToast('🔴 Gojo: Qizil');
+    if (!activeRedOrb) {
+      const m = new THREE.Mesh(
+        new THREE.SphereGeometry(0.75, 14, 14),
+        new THREE.MeshBasicMaterial({ color: 0xff3f34, transparent: true, opacity: 0.9 })
+      );
+      worldGroup.add(m);
+      activeRedOrb = { mesh: m, life: 1.2 };
+    } else {
+      activeRedOrb.life = 1.2;
+    }
+    const target = new THREE.Vector3(player.x, player.y, player.z).addScaledVector(dir, 4.5);
+    activeRedOrb.mesh.position.copy(target);
+  }
+  else if (type === 'purple') {
+    if (activeBlueOrb) { worldGroup.remove(activeBlueOrb.mesh); activeBlueOrb = null; }
+    if (activeRedOrb) { worldGroup.remove(activeRedOrb.mesh); activeRedOrb = null; }
+    playSound('purple');
+    showToast('🟣 Gojo: Siyohrang (Hollow Purple)!');
+    const orb = new THREE.Mesh(
+      new THREE.SphereGeometry(1.75, 16, 16),
+      new THREE.MeshBasicMaterial({ color: 0xa55eea })
+    );
+    orb.position.set(player.x, player.y - 0.1, player.z).addScaledVector(dir, 2.2);
+    worldGroup.add(orb);
+    activeSpells.push({ kind: 'purple', mesh: orb, dir: dir.clone(), speed: 34, life: 2.5 });
+  }
+  else if (type === 'slash') {
+    playSound('slash');
+    showToast('⚔️ Sukuna: Kesish!');
+    const slash = new THREE.Mesh(
+      new THREE.BoxGeometry(5.5, 0.18, 0.8),
+      new THREE.MeshBasicMaterial({ color: 0xff2e63 })
+    );
+    slash.position.set(player.x, player.y - 0.1, player.z).addScaledVector(dir, 2.0);
+    slash.rotation.set(player.pitch, player.yaw, extraAngle, 'YXZ');
+    worldGroup.add(slash);
+    activeSpells.push({ kind: 'slash', mesh: slash, dir: dir.clone(), speed: 42, life: 1.3 });
+  }
+  else if (type === 'rasengan') {
+    playSound('rasengan');
+    showToast('🌀 Naruto: Rasengan!');
+    const hitPos = new THREE.Vector3(player.x, player.y, player.z).addScaledVector(dir, 4.5);
+    spawnParticles(hitPos.x, hitPos.y, hitPos.z, 0x00d2ff, 26);
+    blastArea(hitPos.x, hitPos.y, hitPos.z, 9.5, 22, false);
+    rasenganActive = false;
+    rasenganCharge = 0;
+    rasenganCooldown = 1.0;
+  }
+  else if (type === 'lightning') {
+    playSound('lightning');
+    showToast('⚡ Chaqmoq!');
+    const hitPos = new THREE.Vector3(player.x, 0, player.z).addScaledVector(new THREE.Vector3(dir.x, 0, dir.z).normalize(), 14);
+    const bolt = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.45, 0.9, 45, 6),
+      new THREE.MeshBasicMaterial({ color: 0x70e8ff })
+    );
+    bolt.position.set(hitPos.x, 22, hitPos.z);
+    worldGroup.add(bolt);
+    activeSpells.push({ kind: 'bolt', mesh: bolt, life: 0.28 });
+    spawnParticles(hitPos.x, 1.5, hitPos.z, 0x70e8ff, 24);
+    blastArea(hitPos.x, 1.0, hitPos.z, 9.0, 20, false);
+  }
+  else if (type === 'crush') {
+    playSound('crush');
+    showToast('💥 Parchalash!');
+    const ring = new THREE.Mesh(
+      new THREE.RingGeometry(0.8, 2.2, 20),
+      new THREE.MeshBasicMaterial({ color: 0xff9f43, side: THREE.DoubleSide, transparent: true, opacity: 0.9 })
+    );
+    ring.rotation.x = -Math.PI / 2;
+    ring.position.set(player.x, 0.25, player.z);
+    worldGroup.add(ring);
+    activeSpells.push({ kind: 'ring', mesh: ring, life: 0.45 });
+    spawnParticles(player.x, 1.2, player.z, 0xff9f43, 28);
+    blastArea(player.x, 1.0, player.z, 13.0, 24, false);
+  }
+}
+
+let joyVec = { x: 0, y: 0 }, joyTouchId = null;
+const joyWrap = document.getElementById('joyWrap');
+const joyKnob = document.getElementById('joyKnob');
+
+joyWrap.addEventListener('touchstart', e => {
+  e.stopPropagation();
+  const t = e.changedTouches[0];
+  joyTouchId = t.identifier;
+  updateJoystick(t);
+});
+window.addEventListener('touchmove', e => {
+  if (joyTouchId === null) return;
+  for (const t of e.changedTouches) {
+    if (t.identifier === joyTouchId) updateJoystick(t);
+  }
+});
+window.addEventListener('touchend', e => {
+  for (const t of e.changedTouches) {
+    if (t.identifier === joyTouchId) {
+      joyTouchId = null; joyVec.x = 0; joyVec.y = 0;
+      joyKnob.style.transform = 'translate(-50%, -50%)';
+    }
+  }
+});
+
+function updateJoystick(t) {
+  const rect = joyWrap.getBoundingClientRect();
+  const cx = rect.left + rect.width / 2, cy = rect.top + rect.height / 2;
+  const maxR = rect.width * 0.4;
+  let dx = t.clientX - cx, dy = t.clientY - cy;
+  const dist = Math.hypot(dx, dy);
+  if (dist > maxR) { dx = (dx / dist) * maxR; dy = (dy / dist) * maxR; }
+  joyKnob.style.transform = `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`;
+  joyVec.x = dx / maxR;
+  joyVec.y = dy / maxR;
+}
+
+let lookTouchId = null, lastLookX = 0, lastLookY = 0;
+canvas.addEventListener('touchstart', e => {
+  if (!inGame || isPaused) return;
+  const t = e.changedTouches[0];
+  lookTouchId = t.identifier;
+  lastLookX = t.clientX; lastLookY = t.clientY;
+});
+canvas.addEventListener('touchmove', e => {
+  if (lookTouchId === null || !inGame || isPaused) return;
+  for (const t of e.changedTouches) {
+    if (t.identifier === lookTouchId) {
+      player.yaw -= (t.clientX - lastLookX) * 0.0045;
+      player.pitch = Math.max(-1.2, Math.min(1.2, player.pitch - (t.clientY - lastLookY) * 0.004));
+      lastLookX = t.clientX; lastLookY = t.clientY;
+    }
+  }
+});
+canvas.addEventListener('touchend', e => {
+  for (const t of e.changedTouches) {
+    if (t.identifier === lookTouchId) lookTouchId = null;
+  }
+});
+
+const camWrap = document.getElementById('camWrap');
+let dragCamId = null, dragOffX = 0, dragOffY = 0;
+camWrap.addEventListener('touchstart', e => {
+  e.stopPropagation();
+  const t = e.changedTouches[0];
+  dragCamId = t.identifier;
+  const rect = camWrap.getBoundingClientRect();
+  dragOffX = t.clientX - rect.left;
+  dragOffY = t.clientY - rect.top;
+});
+window.addEventListener('touchmove', e => {
+  if (dragCamId === null) return;
+  for (const t of e.changedTouches) {
+    if (t.identifier === dragCamId) {
+      const nx = Math.max(4, Math.min(window.innerWidth - camWrap.offsetWidth - 4, t.clientX - dragOffX));
+      const ny = Math.max(4, Math.min(window.innerHeight - camWrap.offsetHeight - 4, t.clientY - dragOffY));
+      camWrap.style.left = nx + 'px';
+      camWrap.style.top = ny + 'px';
+    }
+  }
+});
+window.addEventListener('touchend', e => {
+  for (const t of e.changedTouches) {
+    if (t.identifier === dragCamId) dragCamId = null;
+  }
+});
+
+const camVideo = document.getElementById('camVideo');
+const camCanvas = document.getElementById('camCanvas');
+const camCtx = camCanvas.getContext('2d');
+const camLabel = document.getElementById('camLabel');
+
+let mpHands = null, camStream = null, aiRunning = false, lastAiCheck = 0;
+let prevPalmX = 0.5, prevPalmY = 0.5, lastOpenPalmTime = 0, spellCooldown = 0;
+let rasenganBaseSize = 0, rasenganDashSpeed = 0;
+
+function dist2D(a, b) { return Math.hypot(a.x - b.x, a.y - b.y); }
+
+function getFingerStates(lm) {
+  const wrist = lm[0];
+  const ext = (tip, pip) => dist2D(lm[tip], wrist) > dist2D(lm[pip], wrist) * 1.12;
+  const thumb = dist2D(lm[4], lm[17]) > dist2D(lm[3], lm[17]) * 1.12;
+  return {
+    thumb,
+    index: ext(8, 6),
+    middle: ext(12, 10),
+    ring: ext(16, 14),
+    pinky: ext(20, 18)
+  };
+}
+
+function processLandmarks(lm) {
+  const f = getFingerStates(lm);
+  const palmX = 1 - lm[9].x;
+  const palmY = lm[9].y;
+  const handSize = dist2D(lm[0], lm[9]);
+  const dx = palmX - prevPalmX;
+  const dy = palmY - prevPalmY;
+  const speed = Math.hypot(dx, dy);
+  const nowSec = performance.now() / 1000;
+
+  const count = (f.index?1:0) + (f.middle?1:0) + (f.ring?1:0) + (f.pinky?1:0);
+
+  if (count >= 4) lastOpenPalmTime = nowSec;
+
+  if (rasenganActive) {
+    camLabel.textContent = '🌀 Rasengan FAOL!';
+    const offsetX = palmX - 0.5;
+    if (Math.abs(offsetX) > 0.08) player.yaw -= offsetX * 0.06;
+    if (handSize > rasenganBaseSize * 1.12) {
+      rasenganDashSpeed = 16;
+      if (handSize > rasenganBaseSize * 1.26) {
+        triggerSpell('rasengan');
+      }
+    } else {
+      rasenganDashSpeed = 4;
+    }
+    prevPalmX = palmX; prevPalmY = palmY;
+    return;
+  }
+
+  if (count >= 4 && speed < 0.035 && rasenganCooldown <= 0) {
+    rasenganCharge += 0.055;
+    camLabel.textContent = `🌀 Rasengan ${Math.min(100, Math.round((rasenganCharge/3)*100))}%`;
+    if (rasenganCharge >= 3.0) {
+      rasenganActive = true;
+      rasenganBaseSize = handSize;
+      playSound('rasengan');
+      showToast('🌀 Rasengan tayyor! Qo‘lni oldinga chiqaring!');
+    }
+    prevPalmX = palmX; prevPalmY = palmY;
+    return;
+  } else {
+    rasenganCharge = Math.max(0, rasenganCharge - 0.08);
+  }
+
+  if (spellCooldown > 0) { prevPalmX = palmX; prevPalmY = palmY; return; }
+
+  if (count === 0 && !f.thumb && (nowSec - lastOpenPalmTime) < 0.75) {
+    triggerSpell('crush');
+    lastOpenPalmTime = 0;
+    spellCooldown = 0.8;
+    camLabel.textContent = '💥 Parchalash!';
+  }
+  else if (count >= 4 && speed > 0.055) {
+    triggerSpell('slash', Math.atan2(dy, dx));
+    spellCooldown = 0.45;
+    camLabel.textContent = '⚔️ Sukuna Kesish!';
+  }
+  else if (f.index && !f.middle && !f.ring && !f.pinky && dy > 0.045) {
+    triggerSpell('lightning');
+    spellCooldown = 0.65;
+    camLabel.textContent = '⚡ Chaqmoq!';
+  }
+  else if (f.index && !f.middle && !f.ring && !f.pinky && speed < 0.04) {
+    triggerSpell('blue');
+    spellCooldown = 0.25;
+    camLabel.textContent = '🔵 Gojo Ko‘k';
+  }
+  else if (f.index && f.middle && !f.ring && !f.pinky) {
+    const gap = dist2D(lm[8], lm[12]);
+    if (gap <= 0.065) {
+      triggerSpell('purple');
+      spellCooldown = 1.0;
+      camLabel.textContent = '🟣 Hollow Purple!';
+    } else {
+      triggerSpell('red');
+      spellCooldown = 0.35;
+      camLabel.textContent = '🔴 Gojo Qizil';
+    }
+  } else {
+    camLabel.textContent = 'Qo‘l aniqlandi';
+  }
+
+  prevPalmX = palmX; prevPalmY = palmY;
+}
+
+function drawCamFrame(landmarks) {
+  camCtx.save();
+  camCtx.translate(camCanvas.width, 0);
+  camCtx.scale(-1, 1);
+  if (camVideo.readyState >= 2) {
+    camCtx.drawImage(camVideo, 0, 0, camCanvas.width, camCanvas.height);
+  }
+  if (landmarks) {
+    camCtx.fillStyle = '#00cec9';
+    for (const p of landmarks) {
+      camCtx.beginPath();
+      camCtx.arc(p.x * camCanvas.width, p.y * camCanvas.height, 2.5, 0, Math.PI * 2);
+      camCtx.fill();
+    }
+  }
+  camCtx.restore();
+
+  if (rasenganCharge > 0 && !rasenganActive) {
+    camCtx.fillStyle = 'rgba(0,210,255,0.85)';
+    camCtx.fillRect(0, 0, camCanvas.width * Math.min(1, rasenganCharge / 3), 5);
+  }
+}
+
+async function startCameraAI() {
+  if (!settings.aiCam || aiRunning) return;
+  aiRunning = true;
+  camLabel.textContent = 'Kamera ochilmoqda...';
+  try {
+    camStream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: 'user', width: { ideal: 320 }, height: { ideal: 240 } },
+      audio: false
+    });
+    camVideo.srcObject = camStream;
+    await camVideo.play();
+
+    if (typeof Hands !== 'undefined' && !mpHands) {
+      mpHands = new Hands({
+        locateFile: f => `https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/${f}`
+      });
+      mpHands.setOptions({
+        maxNumHands: 1,
+        modelComplexity: 0,
+        minDetectionConfidence: 0.55,
+        minTrackingConfidence: 0.5
+      });
+      mpHands.onResults(res => {
+        const lm = res.multiHandLandmarks && res.multiHandLandmarks[0];
+        drawCamFrame(lm);
+        if (lm && inGame && !isPaused) processLandmarks(lm);
+        else if (!lm) {
+          camLabel.textContent = 'Qo‘lni ko‘rsating';
+          rasenganCharge = 0;
+        }
+      });
+    }
+    camLabel.textContent = 'Qo‘lni ko‘rsating';
+  } catch (err) {
+    camLabel.textContent = 'Kamera ruxsatsiz';
+    aiRunning = false;
+  }
+}
+
+function stopCameraAI() {
+  aiRunning = false;
+  if (camStream) {
+    camStream.getTracks().forEach(t => t.stop());
+    camStream = null;
+  }
+}
+
+let lastTime = performance.now();
+let fpsFrames = 0, fpsTimer = 0;
+const fpsBox = document.getElementById('fpsBox');
+
+function animate(now) {
+  requestAnimationFrame(animate);
+  const dt = Math.min(0.05, (now - lastTime) / 1000);
+  lastTime = now;
+
+  fpsFrames++; fpsTimer += dt;
+  if (fpsTimer >= 0.5) {
+    fpsBox.textContent = Math.round(fpsFrames / fpsTimer) + ' FPS';
+    fpsFrames = 0; fpsTimer = 0;
+  }
+
+  if (!inGame || isPaused) return;
+
+  if (spellCooldown > 0) spellCooldown -= dt;
+  if (rasenganCooldown > 0) rasenganCooldown -= dt;
+  if (toastTimer > 0) {
+    toastTimer -= dt;
+    if (toastTimer <= 0) document.getElementById('spellToast').style.opacity = '0';
+  }
+
+  if (aiRunning && settings.aiCam && camVideo.readyState >= 2) {
+    if (mpHands && now - lastAiCheck > 55) {
+      lastAiCheck = now;
+      mpHands.send({ image: camVideo }).catch(() => {});
+    } else if (!mpHands) {
+      drawCamFrame(null);
+    }
+  }
+
+  dayPhase = (dayPhase + dt / 90) % 1;
+  const sunVal = Math.sin(dayPhase * Math.PI * 2);
+  const tDay = (sunVal + 1) * 0.5;
+  const skyCol = new THREE.Color().setRGB(
+    0.11 + 0.14 * tDay,
+    0.19 + 0.52 * tDay,
+    0.38 + 0.60 * tDay
+  );
+  scene.background = skyCol;
+  hemiLight.intensity = 0.72 + 0.35 * tDay;
+  dirLight.intensity = 0.35 + 0.55 * tDay;
+  for (const lm of streetLamps) {
+    lm.color.setHex(tDay < 0.45 ? 0xffeaa7 : 0x95a5a6);
+  }
+
+  const moveSpeed = 9.0;
+  const forwardX = -Math.sin(player.yaw), forwardZ = -Math.cos(player.yaw);
+  const rightX = Math.cos(player.yaw), rightZ = -Math.sin(player.yaw);
+
+  let vx = (rightX * joyVec.x - forwardX * joyVec.y) * moveSpeed;
+  let vz = (rightZ * joyVec.x - forwardZ * joyVec.y) * moveSpeed;
+
+  if (rasenganActive && rasenganDashSpeed > 0) {
+    vx += forwardX * rasenganDashSpeed;
+    vz += forwardZ * rasenganDashSpeed;
+  }
+
+  player.x = Math.max(-95, Math.min(95, player.x + vx * dt));
+  player.z = Math.max(-95, Math.min(95, player.z + vz * dt));
+  camera.position.set(player.x, player.y, player.z);
+  camera.rotation.set(player.pitch, player.yaw, 0, 'YXZ');
+
+  handRecoil = Math.max(0, handRecoil - dt * 4);
+  const walkBob = (Math.abs(joyVec.x) + Math.abs(joyVec.y) > 0.1) ? Math.sin(now * 0.01) * 0.025 : 0;
+  handGroup.position.set(0.32, -0.28 + walkBob, -0.45 - handRecoil * 0.12);
+  if (rasenganOrbMesh) {
+    if (rasenganActive || rasenganCharge > 0.3) {
+      rasenganOrbMesh.material.opacity = rasenganActive ? 0.95 : Math.min(0.8, rasenganCharge / 3);
+      rasenganOrbMesh.rotation.y += dt * 14;
+      rasenganOrbMesh.rotation.x += dt * 9;
+    } else {
+      rasenganOrbMesh.material.opacity = 0;
+    }
+  }
+
+  if (activeBlueOrb) {
+    activeBlueOrb.life -= dt;
+    activeBlueOrb.mesh.rotation.y += dt * 6;
+    if (activeBlueOrb.life <= 0) { worldGroup.remove(activeBlueOrb.mesh); activeBlueOrb = null; }
+  }
+  if (activeRedOrb) {
+    activeRedOrb.life -= dt;
+    if (activeRedOrb.life <= 0) { worldGroup.remove(activeRedOrb.mesh); activeRedOrb = null; }
+  }
+
+  for (let i = activeSpells.length - 1; i >= 0; i--) {
+    const s = activeSpells[i];
+    s.life -= dt;
+    if (s.kind === 'purple') {
+      s.mesh.position.addScaledVector(s.dir, s.speed * dt);
+      s.mesh.rotation.y += dt * 10;
+      blastArea(s.mesh.position.x, s.mesh.position.y, s.mesh.position.z, 5.5, 22, true);
+      spawnParticles(s.mesh.position.x, s.mesh.position.y, s.mesh.position.z, 0xa55eea, 2);
+    } else if (s.kind === 'slash') {
+      s.mesh.position.addScaledVector(s.dir, s.speed * dt);
+      blastArea(s.mesh.position.x, s.mesh.position.y, s.mesh.position.z, 4.2, 16, false);
+    } else if (s.kind === 'ring') {
+      s.mesh.scale.addScalar(dt * 12);
+      s.mesh.material.opacity = Math.max(0, s.life * 2);
+    }
+    if (s.life <= 0 || s.mesh.position.y < -5) {
+      worldGroup.remove(s.mesh);
+      activeSpells.splice(i, 1);
+    }
+  }
+
+  for (const d of dynamicDebris) {
+    if (!d.mesh.visible) continue;
+    d.vy -= 22 * dt;
+    d.mesh.position.x += d.vx * dt;
+    d.mesh.position.y += d.vy * dt;
+    d.mesh.position.z += d.vz * dt;
+    d.mesh.rotation.x += d.rx * dt;
+    d.mesh.rotation.y += d.ry * dt;
+    const floorY = d.sy * 0.45;
+    if (d.mesh.position.y < floorY) {
+      d.mesh.position.y = floorY;
+      d.vy = -d.vy * 0.3;
+      d.vx *= 0.82; d.vz *= 0.82;
+      d.rx *= 0.7; d.ry *= 0.7;
+    }
+  }
+
+  for (let i = particles.length - 1; i >= 0; i--) {
+    const p = particles[i];
+    p.life -= dt;
+    p.vy -= 18 * dt;
+    p.mesh.position.x += p.vx * dt;
+    p.mesh.position.y += p.vy * dt;
+    p.mesh.position.z += p.vz * dt;
+    if (p.life <= 0) {
+      worldGroup.remove(p.mesh);
+      particles.splice(i, 1);
+    }
+  }
+
+  for (const n of npcs) {
+    n.changeTimer -= dt;
+    if (n.panicTimer > 0) {
+      n.panicTimer -= dt;
+      const spd = 7.2;
+      n.mesh.position.x += Math.sin(n.angle) * spd * dt;
+      n.mesh.position.z += Math.cos(n.angle) * spd * dt;
+      n.mesh.rotation.y = n.angle;
+      n.mesh.position.y = Math.abs(Math.sin(now * 0.018)) * 0.18;
+      if (n.panicTimer <= 0) n.alertMark.visible = false;
+    } else {
+      if (n.changeTimer <= 0) {
+        n.angle += (Math.random() - 0.5) * 2.2;
+        n.changeTimer = 2 + Math.random() * 4;
+      }
+      n.mesh.position.x += Math.sin(n.angle) * n.speed * dt;
+      n.mesh.position.z += Math.cos(n.angle) * n.speed * dt;
+      n.mesh.rotation.y = n.angle;
+      n.mesh.position.y = 0;
+    }
+    if (Math.abs(n.mesh.position.x) > 55 || Math.abs(n.mesh.position.z) > 55) {
+      n.angle += Math.PI;
+    }
+  }
+
+  renderer.render(scene, camera);
+}
+
+function startGame(worldType) {
+  closeModals();
+  document.getElementById('mainMenu').classList.add('hidden');
+  document.getElementById('gameHud').classList.remove('hidden');
+  buildPlayerHand();
+  buildWorld(worldType);
+  updateSettingsUI();
+  inGame = true;
+  isPaused = false;
+  if (settings.aiCam) startCameraAI();
+}
+
+function resetWorld() {
+  buildWorld(currentWorld);
+  resumeGame();
+  showToast('🔄 Dunyo asl holiga qaytdi');
+}
+
+function backToMainMenu() {
+  inGame = false;
+  isPaused = false;
+  stopCameraAI();
+  document.getElementById('pauseModal').classList.add('hidden');
+  document.getElementById('gameHud').classList.add('hidden');
+  document.getElementById('mainMenu').classList.remove('hidden');
+}
+
+updateCharLabel();
+updateSettingsUI();
+requestAnimationFrame(animate);
+</script>
+</body>
+</html>
