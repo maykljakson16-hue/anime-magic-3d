@@ -6,6 +6,7 @@
     <uses-feature android:name="android.hardware.camera.front" android:required="false" />
 
     <application
+        android:icon="@drawable/ic_launcher"
         android:label="Anime Magic 3D"
         android:hardwareAccelerated="true"
         android:usesCleartextTraffic="true"
